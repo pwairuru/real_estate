@@ -1,0 +1,52 @@
+version: "3.8"
+
+services:
+  re_odoo:
+    image: odoo:19
+    container_name: re_odoo
+    depends_on:
+      re_postgres:
+        condition: service_healthy
+    environment:
+      - ODOO_ADMIN_PASSWD=${ODOO_ADMIN_PASSWD}
+    env_file:
+      - .env
+    volumes:
+      - re_odoo_data:/var/lib/odoo/data
+      - ./config/odoo.conf:/etc/odoo/odoo.conf:ro
+    ports:
+      - "6969:6969"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:6969/web/database/login"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  re_postgres:
+    image: postgres:18
+    container_name: re_postgres
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    env_file:
+      - .env
+    volumes:
+      - re_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  re_odoo_data:
+    name: re_odoo_data
+  re_postgres_data:
+    name: re_postgres_data
